@@ -97,7 +97,7 @@
 
 #opsail-refit-codex-usage-details[data-opsail-refit-codex-open="true"] {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 #opsail-refit-codex-launch-notice {
@@ -280,15 +280,6 @@
   padding-inline-start: 8px;
   color: var(--color-token-description-foreground, var(--color-text-foreground-tertiary, currentColor));
   text-align: end;
-}
-
-.opsail-refit-codex-time-format-note {
-  margin: 0;
-  overflow-wrap: anywhere;
-  color: var(--color-token-description-foreground, var(--color-text-foreground-tertiary, currentColor));
-  font-size: 9px;
-  line-height: 13px;
-  white-space: normal;
 }
 
 .opsail-refit-codex-visually-hidden {

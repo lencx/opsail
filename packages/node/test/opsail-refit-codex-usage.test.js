@@ -586,7 +586,7 @@ test("weekly-only usage renders remaining quota without a synthetic short window
   const windows = model.presentWindows(snapshot, copy);
 
   assert.equal(windows.length, 1);
-  assert.equal(model.summaryFor(windows, copy), "weekly 28%");
+  assert.equal(model.summaryFor(windows, copy), "Weekly · 28% left");
   assert.doesNotMatch(model.summaryFor(windows, copy), /5h/);
 });
 
@@ -600,7 +600,7 @@ test("short and long windows sort by actual duration", async () => {
 
   assert.equal(
     model.summaryFor(model.presentWindows(snapshot, copy), copy),
-    "5h 23% / weekly 28%",
+    "5h · 23% left / Weekly · 28% left",
   );
 });
 
@@ -632,7 +632,7 @@ test("partial notifications merge by field presence", async () => {
 
   assert.equal(
     model.summaryFor(model.presentWindows(merged, copy), copy),
-    "5h 50% / weekly 28%",
+    "5h · 50% left / Weekly · 28% left",
   );
 
   const cleared = model.mergeSnapshot(
@@ -641,7 +641,7 @@ test("partial notifications merge by field presence", async () => {
   );
   assert.equal(
     model.summaryFor(model.presentWindows(cleared, copy), copy),
-    "weekly 28%",
+    "Weekly · 28% left",
   );
 });
 
@@ -661,10 +661,22 @@ test("window reset exposes a conservative countdown and exact local timestamp", 
   const englishReset = model.presentWindows(snapshot, english, "en-US", now)[0].reset;
   const chineseReset = model.presentWindows(snapshot, chinese, "zh-CN", now)[0].reset;
   const resetDate = new Date(resetsAt * 1000);
-  const part = (number, width = 2) => String(number).padStart(width, "0");
-  const expectedDisplay = `${part(resetDate.getFullYear(), 4)}-${part(resetDate.getMonth() + 1)}`
-    + `-${part(resetDate.getDate())} ${part(resetDate.getHours())}`
-    + `:${part(resetDate.getMinutes())}:${part(resetDate.getSeconds())}`;
+  const expectedDisplay = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(resetDate);
+  const expectedChineseDisplay = new Intl.DateTimeFormat("zh-CN", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(resetDate)
+    .replace(/(\p{Script=Han})([A-Za-z0-9])/gu, "$1 $2")
+    .replace(/([A-Za-z0-9])(\p{Script=Han})/gu, "$1 $2");
   const expectedFull = new Intl.DateTimeFormat("en-US", {
     dateStyle: "full",
     timeStyle: "long",
@@ -681,11 +693,11 @@ test("window reset exposes a conservative countdown and exact local timestamp", 
   assert.equal(englishReset.full, expectedFull);
   assert.equal(
     model.formatMessage(chinese.windowResetCountdown, chineseReset),
-    "距重置还有 6 天 16 小时",
+    "6 天 16 小时后重置",
   );
   assert.equal(
     model.formatMessage(chinese.windowReset, chineseReset),
-    expectedDisplay,
+    expectedChineseDisplay,
   );
   assert.doesNotMatch(englishReset.full, /…|\.\.\./);
 
@@ -714,7 +726,13 @@ test("available reset credits become a sorted 24-hour local expiry list", async 
   });
   const englishItems = model.presentResetCredits(normalized, english, "en-US", now);
   const chineseItems = model.presentResetCredits(normalized, chinese, "zh-CN", now);
-  const expectedDateTime = "2030-08-01 14:43:44";
+  const expectedDateTime = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(first * 1000));
 
   assert.equal(englishItems.length, 2);
   assert.equal(englishItems[0].expiresAt, first);
@@ -787,7 +805,7 @@ test("locale JSON selects an exact locale, then language family, then English", 
   });
   assert.equal(
     model.summaryFor(model.presentWindows(weekly, chinese), chinese),
-    "周剩余 28%",
+    "本周 · 剩余 28%",
   );
 });
 
@@ -979,7 +997,7 @@ test("runtime and CSS enforce cleanup, quiet failure, theme colors, and complete
   assert.match(css, /--opsail-refit-usage-details-width,\s*240px/);
   assert.match(css, /\.opsail-refit-codex-reset-credits-table/);
   assert.match(css, /\.opsail-refit-codex-reset-credits-row\s*\+\s*\.opsail-refit-codex-reset-credits-row/);
-  assert.match(css, /\.opsail-refit-codex-time-format-note/);
+  assert.doesNotMatch(css, /\.opsail-refit-codex-time-format-note/);
   const noticeCss = css.match(/#opsail-refit-codex-launch-notice\s*\{[\s\S]*?\n\}/)?.[0];
   assert.ok(noticeCss);
   const noticeDeclaration = (property) => noticeCss
@@ -1275,7 +1293,7 @@ test("persistent bootstrap waits for document initialization before installing o
   assert.equal(diagnostics.visible, true);
   assert.equal(
     harness.document.getElementById("opsail-refit-codex-usage").children[0].textContent,
-    "weekly 28%",
+    "Weekly · 28% left",
   );
 });
 
@@ -1354,7 +1372,7 @@ test("runtime mounts one inline capsule and keeps it stable across remeasurement
   assert.equal(host.dataset.opsailRefitCodexLayout, "inline");
   assert.equal(host.parentElement, harness.nativeLayout.row);
   assert.equal(host.nextElementSibling, harness.nativeLayout.trailingAction);
-  assert.equal(host.children[0].textContent, "weekly 28%");
+  assert.equal(host.children[0].textContent, "Weekly · 28% left");
   assert.equal(
     host.style.values.get("--opsail-refit-usage-inline-max-width"),
     "100px",
@@ -1509,31 +1527,29 @@ test("runtime follows Codex language changes instead of the system language", as
   const resetCreditTitle = resetCredits.children[0];
   const resetCreditTable = resetCredits.children[1];
   const resetCreditBody = resetCreditTable.children[0];
-  const timeFormatNote = details.children[4];
   assert.equal(details.parentElement, harness.document.body);
   assert.equal(details.attributes.get("role"), "tooltip");
   host.dispatch("pointerenter", {});
   harness.triggerResize();
   assert.equal(details.dataset.opsailRefitCodexOpen, "true");
   assert.equal(details.attributes.get("aria-hidden"), "false");
-  assert.equal(host.children[0].textContent, "weekly 28%");
-  assert.match(meta.textContent, /^72% used\nResets /);
+  assert.equal(host.children[0].textContent, "Weekly · 28% left");
+  assert.match(meta.textContent, /^Resets /);
   assert.match(
     meta.textContent,
-    /^72% used\nResets in \d+d \d+h\n\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/,
+    /^Resets in \d+d \d+h · [A-Z][a-z]{2} \d{1,2}, (?:\d{4}, )?\d{2}:\d{2}$/,
   );
   assert.equal(resetCredits.hidden, false);
-  assert.equal(resetCreditTitle.textContent, "Usage limit resets");
+  assert.equal(resetCreditTitle.textContent, "Manual reset cards");
   assert.equal(resetCreditTable.tagName, "TABLE");
   assert.equal(resetCreditBody.tagName, "TBODY");
   assert.equal(resetCreditBody.children.length, 2);
   assert.equal(resetCreditBody.children[0].children.length, 2);
   assert.match(
     resetCreditBody.children[0].children[0].textContent,
-    /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/,
+    /^[A-Z][a-z]{2} \d{1,2}, (?:\d{4}, )?\d{2}:\d{2}$/,
   );
   assert.match(resetCreditBody.children[0].children[1].textContent, /^\d+d \d+h$/);
-  assert.equal(timeFormatNote.textContent, "Times use local time (24-hour clock).");
   assert.equal(harness.activeCounts().timeouts, 1);
   assert.doesNotMatch(
     resetCreditBody.children
@@ -1542,19 +1558,18 @@ test("runtime follows Codex language changes instead of the system language", as
     /Full reset|Use reset|Expires|remaining/,
   );
   harness.triggerLanguage("zh-CN");
-  assert.equal(host.children[0].textContent, "周剩余 28%");
+  assert.equal(host.children[0].textContent, "本周 · 剩余 28%");
   assert.match(
     meta.textContent,
-    /^已用 72%\n距重置还有 \d+ 天 \d+ 小时\n\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/,
+    /^\d+ 天 \d+ 小时后重置 · (?:\d{4} 年 )?\d+ 月 \d+ 日 \d{2}:\d{2}$/,
   );
   assert.match(meta.attributes.get("aria-label"), /^已用 72%。.*重置$/);
-  assert.equal(resetCreditTitle.textContent, "可用重置");
+  assert.equal(resetCreditTitle.textContent, "主动重置卡");
   assert.match(
     resetCreditBody.children[0].children[0].textContent,
-    /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/,
+    /^(?:\d{4} 年 )?\d+ 月 \d+ 日 \d{2}:\d{2}$/,
   );
   assert.match(resetCreditBody.children[0].children[1].textContent, /^\d+ 天/);
-  assert.equal(timeFormatNote.textContent, "时间均为本地时间（24 小时制）");
   assert.equal(
     details.attributes.get("aria-label"),
     "使用额度",
@@ -1602,7 +1617,7 @@ test("runtime reads localeOverride and recalibrates it after Settings restores t
   const state = harness.window.__OPSAIL_REFIT_CODEX_STATE__;
   const host = harness.document.getElementById("opsail-refit-codex-usage");
   const row = harness.nativeLayout.row;
-  assert.equal(host.children[0].textContent, "weekly 28%");
+  assert.equal(host.children[0].textContent, "Weekly · 28% left");
   assert.equal(state.diagnostics().language, "en-US");
   assert.equal(Object.hasOwn(state, "config"), false);
 
@@ -1625,7 +1640,7 @@ test("runtime reads localeOverride and recalibrates it after Settings restores t
 
   assert.equal(localeRequests().length, 2);
   respondWithLocale(localeRequests()[1], "zh-CN");
-  assert.equal(host.children[0].textContent, "周剩余 28%");
+  assert.equal(host.children[0].textContent, "本周 · 剩余 28%");
   assert.equal(state.diagnostics().language, "zh-CN");
   assert.doesNotMatch(JSON.stringify(state.diagnostics()), /must-not-be-retained/);
 

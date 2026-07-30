@@ -1267,7 +1267,7 @@ mod tests {
         let bundle_fetches = use_fake_update(
             &mut adapter,
             renderer_assets::test_bundle_with_change(
-                "1.1.0",
+                "1.2.0",
                 Some("opsail-refit-codex-dom-adapter.js"),
             ),
         );
@@ -1301,7 +1301,7 @@ mod tests {
         let bundle_fetches = use_fake_update(
             &mut adapter,
             renderer_assets::test_bundle_with_change(
-                "1.1.0",
+                "1.2.0",
                 Some("opsail-refit-codex-dom-adapter.js"),
             ),
         );
@@ -1316,7 +1316,7 @@ mod tests {
         assert_eq!(report.activation, RendererAssetActivation::NextSession);
         assert_eq!(report.previous.source, RendererAssetSource::Embedded);
         assert_eq!(report.installed.source, RendererAssetSource::Github);
-        assert_eq!(report.installed.version, "1.1.0");
+        assert_eq!(report.installed.version, "1.2.0");
         assert_eq!(report.files, renderer_assets::RENDERER_ASSET_FILES.len());
         assert_eq!(bundle_fetches.load(AtomicOrdering::Relaxed), 1);
 
@@ -1337,7 +1337,7 @@ mod tests {
         let bundle_fetches = use_fake_update(
             &mut adapter,
             renderer_assets::test_bundle_with_change(
-                "1.0.0",
+                "1.1.0",
                 Some("opsail-refit-codex-dom-adapter.js"),
             ),
         );
@@ -1348,7 +1348,7 @@ mod tests {
             .unwrap();
         assert!(report.changed);
         assert!(report.forced);
-        assert_eq!(report.installed.version, "1.0.0");
+        assert_eq!(report.installed.version, "1.1.0");
         assert_eq!(report.installed.source, RendererAssetSource::Github);
         assert_eq!(bundle_fetches.load(AtomicOrdering::Relaxed), 1);
 
@@ -1368,7 +1368,7 @@ mod tests {
         .unwrap();
         let bundle_fetches = use_fake_update(
             &mut adapter,
-            renderer_assets::test_bundle_with_change("1.1.0", None),
+            renderer_assets::test_bundle_with_change("1.2.0", None),
         );
 
         let report = adapter
@@ -1377,7 +1377,7 @@ mod tests {
             .unwrap();
         assert!(report.changed);
         assert!(!report.forced);
-        assert_eq!(report.installed.version, "1.1.0");
+        assert_eq!(report.installed.version, "1.2.0");
         assert_eq!(bundle_fetches.load(AtomicOrdering::Relaxed), 1);
     }
 
@@ -1390,7 +1390,7 @@ mod tests {
         .unwrap();
         let bundle_fetches = use_fake_update(
             &mut adapter,
-            renderer_assets::test_bundle_with_change("1.0.0", None),
+            renderer_assets::test_bundle_with_change("1.1.0", None),
         );
 
         let report = adapter

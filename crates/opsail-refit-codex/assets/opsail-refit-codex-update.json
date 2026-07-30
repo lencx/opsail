@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assetVersion": "1.0.0",
+  "assetVersion": "1.1.0",
   "apiVersion": 1,
   "files": [
     {
@@ -15,13 +15,13 @@
     },
     {
       "name": "opsail-refit-codex-usage-model.js",
-      "sha256": "eb7cf0358ffb81fe6c2d8c59113fb2db807b4f74c85ce86aa99ca908100dd0fb",
-      "bytes": 21156
+      "sha256": "7eeec9e1728cecd5786614fe74898dfb80536bfd76ba484287b287d2f015d7e2",
+      "bytes": 21895
     },
     {
       "name": "opsail-refit-codex-usage-runtime.js",
-      "sha256": "b3362d11793d6e54f6ccee628e921f74bdb51d09e98630aa5936f111d8970083",
-      "bytes": 39728
+      "sha256": "cb61586278315ea95c7c8f33ad32faccc570f8baaa3f9ac640ec5180f1c139f1",
+      "bytes": 39544
     }
   ]
 }

@@ -329,12 +329,10 @@
     const resetCreditBody = createElement("tbody");
     resetCreditTable.append(resetCreditBody);
     resetCreditSection.append(resetCreditTitle, resetCreditTable);
-    const timeFormatNote = createElement("p", "opsail-refit-codex-time-format-note");
     details.append(
       stale,
       ...rows.map((row) => row.row),
       resetCreditSection,
-      timeFormatNote,
     );
     (document.body || document.documentElement).append(details);
 
@@ -358,7 +356,6 @@
       resetCreditTitle,
       resetCreditTable,
       resetCreditBody,
-      timeFormatNote,
     };
   };
 
@@ -646,7 +643,6 @@
     state.host.dataset.opsailRefitCodexState = state.status;
     state.parts.stale.hidden = !stale;
     setText(state.parts.stale, stale ? copy.stale : "");
-    setText(state.parts.timeFormatNote, copy.timeFormatNote);
     if (windows.length === 0) {
       clearResetCreditCountdown();
       setText(state.parts.summary, "");
@@ -671,12 +667,11 @@
       const resetCountdownLine = windowValue.reset?.countdown
         ? usageModel.formatMessage(copy.windowResetCountdown, windowValue.reset)
         : null;
-      const resetLine = windowValue.reset
+      const resetDateLine = windowValue.reset
         ? usageModel.formatMessage(copy.windowReset, windowValue.reset)
         : null;
+      const resetLine = [resetCountdownLine, resetDateLine].filter(Boolean).join(" · ");
       setText(row.meta, [
-        usageModel.formatMessage(copy.used, windowValue),
-        resetCountdownLine,
         resetLine,
       ].filter(Boolean).join("\n"));
       if (windowValue.reset) {

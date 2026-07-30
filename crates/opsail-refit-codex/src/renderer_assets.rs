@@ -726,7 +726,7 @@ mod tests {
     fn embedded_manifest_matches_every_allowlisted_javascript_file() {
         let bundle = embedded_bundle().unwrap();
         assert_eq!(bundle.manifest.files.len(), RENDERER_ASSET_FILES.len());
-        assert_eq!(bundle.info(RendererAssetSource::Embedded).version, "1.0.0");
+        assert_eq!(bundle.info(RendererAssetSource::Embedded).version, "1.1.0");
     }
 
     #[test]
@@ -802,16 +802,16 @@ mod tests {
     fn version_store_installs_atomically_and_reloads_the_selected_bundle() {
         let directory = tempdir().unwrap();
         let store = RendererAssetStore::new(directory.path().to_owned());
-        let candidate = bundle_with_version("1.1.0");
+        let candidate = bundle_with_version("1.2.0");
         let install = store
             .install(&candidate, RendererAssetInstallPolicy::Strict)
             .unwrap();
         assert!(install.changed);
-        assert_eq!(install.installed.version, "1.1.0");
+        assert_eq!(install.installed.version, "1.2.0");
 
         let loaded = store.load_or_embedded().unwrap();
         assert_eq!(loaded.info.source, RendererAssetSource::Github);
-        assert_eq!(loaded.info.version, "1.1.0");
+        assert_eq!(loaded.info.version, "1.2.0");
         assert!(loaded.warning.is_none());
         let root = directory.path().join("renderer-assets");
         assert!(root.join("current.json").is_file());

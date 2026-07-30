@@ -188,7 +188,7 @@ const createOpsailRefitCodexUsageModel = (localeBundle) => {
         dateStyle: "full",
         timeStyle: "long",
       }).format(value), locale);
-      const dateTime = formatLocalDateTime(value);
+      const dateTime = formatCompactDateTime(value, locale, nowMs);
       const countdown = formatResetCreditCountdown(
         value.getTime() - (Number.isFinite(nowMs) ? nowMs : Date.now()),
         copy,
@@ -197,7 +197,7 @@ const createOpsailRefitCodexUsageModel = (localeBundle) => {
     } catch {
       try {
         const full = formatLocaleTypography(value.toLocaleString(locale), locale);
-        const dateTime = formatLocalDateTime(value);
+        const dateTime = formatCompactDateTime(value, locale, nowMs);
         const countdown = formatResetCreditCountdown(
           value.getTime() - (Number.isFinite(nowMs) ? nowMs : Date.now()),
           copy,
@@ -292,10 +292,26 @@ const createOpsailRefitCodexUsageModel = (localeBundle) => {
     };
   };
 
-  const formatLocalDateTime = (value) => {
-    const part = (number, width = 2) => String(number).padStart(width, "0");
-    return `${part(value.getFullYear(), 4)}-${part(value.getMonth() + 1)}-${part(value.getDate())}`
-      + ` ${part(value.getHours())}:${part(value.getMinutes())}:${part(value.getSeconds())}`;
+  const formatCompactDateTime = (value, displayLocale, nowMs = Date.now()) => {
+    const locale = normalizedLanguage(displayLocale) ? displayLocale : undefined;
+    const now = new Date(Number.isFinite(nowMs) ? nowMs : Date.now());
+    const includeYear = !Number.isFinite(now.getTime()) || value.getFullYear() !== now.getFullYear();
+    try {
+      return formatLocaleTypography(new Intl.DateTimeFormat(locale, {
+        ...(includeYear ? { year: "numeric" } : {}),
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).format(value), locale);
+    } catch {
+      const part = (number, width = 2) => String(number).padStart(width, "0");
+      const date = includeYear
+        ? `${part(value.getFullYear(), 4)}-${part(value.getMonth() + 1)}-${part(value.getDate())}`
+        : `${part(value.getMonth() + 1)}-${part(value.getDate())}`;
+      return `${date} ${part(value.getHours())}:${part(value.getMinutes())}`;
+    }
   };
 
   const presentResetCredits = (credits, copy, displayLocale, nowMs = Date.now()) => {
@@ -310,7 +326,7 @@ const createOpsailRefitCodexUsageModel = (localeBundle) => {
         copy,
       );
       if (!countdown) return [];
-      const dateTime = formatLocalDateTime(value);
+      const dateTime = formatCompactDateTime(value, locale, nowMs);
       let full = dateTime;
       try {
         full = formatLocaleTypography(new Intl.DateTimeFormat(locale, {
