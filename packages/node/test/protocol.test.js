@@ -40,6 +40,197 @@ function validResult() {
   };
 }
 
+function validWorkbookResult() {
+  return {
+    schemaVersion: 1,
+    artifactKind: "workbook",
+    content: "# Workbook: example.xlsx",
+    contentHtml: "<article></article>",
+    metadata: { title: "example.xlsx" },
+    source: {
+      kind: "file",
+      requested: "example.xlsx",
+      contentType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      charset: "binary",
+      bytes: 1024,
+    },
+    extraction: { method: "ooxml-sparse", durationMs: 2, durationMicros: 2000 },
+    revision: {
+      id: "fnv1a64-0123456789abcdef",
+      compressedBytes: 1024,
+      expandedBytes: 2048,
+      parts: [
+        {
+          name: "xl/worksheets/sheet1.xml",
+          crc32: "0123abcd",
+          compressedBytes: 512,
+          expandedBytes: 1024,
+        },
+      ],
+    },
+    workbook: {
+      format: "xlsx",
+      dateSystem: "excel1900",
+      sheets: [
+        {
+          index: 0,
+          name: "Data",
+          part: "xl/worksheets/sheet1.xml",
+          revision: {
+            name: "xl/worksheets/sheet1.xml",
+            crc32: "0123abcd",
+            compressedBytes: 512,
+            expandedBytes: 1024,
+          },
+          state: "visible",
+          declaredDimension: "A1:XFD99",
+          semanticBounds: "A1:A1",
+          semanticBoundsComplete: false,
+          selected: true,
+          mergedRanges: [],
+          pictures: [
+            {
+              sheet: "Data",
+              fromCell: "A1",
+              toCell: "D10",
+              fromRowIndex: 0,
+              fromColumnIndex: 0,
+              toRowIndex: 9,
+              toColumnIndex: 3,
+              mediaPart: "xl/media/image1.png",
+              contentType: "image/png",
+              byteSize: 68,
+              sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              payloadTruncated: false,
+            },
+          ],
+          hiddenRows: 0,
+          hiddenColumns: 0,
+          print: {
+            printArea: "'Data'!$A$1:$Q$20",
+            printTitles: "'Data'!$1:$2",
+            pageSetup: {
+              orientation: "landscape",
+              paperSize: 9,
+              fitToPage: true,
+              fitToWidth: 1,
+              fitToHeight: 0,
+            },
+            printOptions: { gridLines: false, headings: true },
+            rowBreaks: [20],
+            columnBreaks: [17],
+            headerFooter: true,
+          },
+          features: {
+            scanned: true,
+            cellDataComplete: false,
+            tailFeaturesComplete: true,
+            complete: false,
+            featureReferencesTruncated: false,
+            formulaCells: 0,
+            hyperlinks: [],
+            tableParts: 0,
+            drawingParts: 0,
+            commentDrawingParts: 0,
+            conditionalFormatRules: 0,
+            conditionalFormatRanges: [],
+            dataValidationRules: 0,
+            dataValidationRanges: [],
+            pageSetup: false,
+            headerFooter: false,
+            outlinedRows: 0,
+            outlinedColumns: 0,
+            maxRowOutlineLevel: 0,
+            maxColumnOutlineLevel: 0,
+            sparklines: 0,
+            controls: 0,
+          },
+        },
+      ],
+      definedNames: [],
+      selections: [
+        {
+          requested: "Data!A1:B2",
+          sheet: "Data",
+          range: "A1:B2",
+          bounds: {
+            startRow: 1,
+            startColumn: 1,
+            endRow: 2,
+            endColumn: 2,
+          },
+          usedBounds: "A1:Q2",
+          mergedRanges: ["A1:C1"],
+          images: [
+            {
+              sheet: "Data",
+              fromCell: "A1",
+              toCell: "D10",
+              fromRowIndex: 0,
+              fromColumnIndex: 0,
+              toRowIndex: 9,
+              toColumnIndex: 3,
+              mediaPart: "xl/media/image1.png",
+              contentType: "image/png",
+              byteSize: 68,
+              sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              dataUri: "data:image/png;base64,iVBORw0KGgo=",
+              payloadTruncated: false,
+            },
+          ],
+          imagesTruncated: false,
+          overflow: {
+            right: { minColumn: 17, maxColumn: 17, cellCount: 1 },
+          },
+          cells: [
+            {
+              reference: "A1",
+              row: 1,
+              column: 1,
+              valueType: "string",
+              value: "value",
+              display: "value",
+              richText: true,
+              fontStrike: true,
+              fontColor: { theme: 4, tint: 0.5, resolvedRgb: "8CB3D9" },
+              richTextRuns: [
+                { text: "value", strike: true, fontColor: { rgb: "FF123456", resolvedRgb: "123456" } },
+              ],
+              merge: { range: "A1:C1", anchor: "A1", role: "anchor" },
+            },
+          ],
+          truncated: false,
+        },
+      ],
+      features: {
+        inventoryComplete: false,
+        cellFormats: 1,
+        customNumberFormats: 0,
+        richStringItems: 0,
+        themeParts: 1,
+        drawingParts: 0,
+        chartParts: 0,
+        imageParts: 0,
+        tableParts: 0,
+        commentParts: 0,
+        controlPropertyParts: 0,
+        macroProjectParts: 0,
+      },
+      statistics: {
+        archiveEntries: 4,
+        expandedBytesRead: 2048,
+        scannedSheets: 1,
+        cellElements: 2,
+        nonEmptyCells: 1,
+        styleOnlyCells: 1,
+        returnedCells: 1,
+      },
+    },
+    warnings: [],
+  };
+}
+
 function successResponse(result = validResult()) {
   return encode(machineEnvelope({ ok: true, result }));
 }
@@ -66,6 +257,75 @@ test("machine responses require a versioned ReadResult", () => {
     (error) =>
       error instanceof OpsailError && error.code === "invalid-response",
   );
+});
+
+test("machine responses accept a validated sparse workbook artifact", () => {
+  const result = validWorkbookResult();
+  assert.deepEqual(parseMachineResponse(successResponse(result), 0, null), result);
+});
+
+test("machine workbook validation rejects inconsistent structured fields", () => {
+  for (const mutate of [
+    (result) => {
+      result.artifactKind = "document";
+    },
+    (result) => {
+      result.extraction.method = "semantic";
+    },
+    (result) => {
+      result.workbook.sheets[0].state = "secret";
+    },
+    (result) => {
+      result.workbook.selections[0].bounds.endRow = 0;
+    },
+    (result) => {
+      result.workbook.selections[0].cells[0].valueType = "formula";
+    },
+    (result) => {
+      result.workbook.statistics.returnedCells = -1;
+    },
+    (result) => {
+      result.revision.id = "unstable";
+    },
+    (result) => {
+      result.workbook.sheets[0].features.complete = "yes";
+    },
+    (result) => {
+      result.workbook.selections[0].cells[0].richText = 1;
+    },
+    (result) => {
+      result.workbook.selections[0].cells[0].fontColor.tint = "light";
+    },
+    (result) => {
+      result.workbook.selections[0].cells[0].richTextRuns[0].strike = 1;
+    },
+    (result) => {
+      result.workbook.selections[0].overflow.right.maxColumn = 0;
+    },
+    (result) => {
+      result.workbook.selections[0].cells[0].merge.role = "merged";
+    },
+    (result) => {
+      result.workbook.sheets[0].print.pageSetup.fitToWidth = -1;
+    },
+    (result) => {
+      result.workbook.selections[0].images[0].sha256 = "not-a-hash";
+    },
+    (result) => {
+      result.workbook.selections[0].images[0].dataUri = "data:text/plain;base64,eA==";
+    },
+    (result) => {
+      result.workbook.selections[0].imagesTruncated = "no";
+    },
+  ]) {
+    const result = validWorkbookResult();
+    mutate(result);
+    assert.throws(
+      () => parseMachineResponse(successResponse(result), 0, null),
+      (error) =>
+        error instanceof OpsailError && error.code === "invalid-response",
+    );
+  }
 });
 
 test("machine responses require the Opsail engine identity", () => {

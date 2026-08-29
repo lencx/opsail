@@ -413,7 +413,7 @@ export function parseMachineResponse(stdout, exitCode, signalCode, stderr) {
     });
   }
 
-  if (response.ok === true && isReadResult(response.result)) {
+  if (response.ok === true && isReadArtifact(response.result)) {
     if (exitCode !== 0 || signalCode !== null) {
       throw new OpsailError("Opsail success response disagrees with its exit code", {
         code: "protocol-mismatch",
@@ -520,6 +520,28 @@ function isEngineInfo(value) {
   );
 }
 
+function isReadArtifact(value) {
+  return isReadResult(value) || isWorkbookReadResult(value);
+}
+
+function isSourceInfo(value) {
+  return (
+    isRecord(value) &&
+    SOURCE_KINDS.has(value.kind) &&
+    typeof value.requested === "string" &&
+    OPTIONAL_SOURCE_STRINGS.every((field) => isOptionalString(value[field])) &&
+    typeof value.charset === "string" &&
+    isNonNegativeSafeInteger(value.bytes)
+  );
+}
+
+function hasStringWarnings(value) {
+  return (
+    Array.isArray(value) &&
+    value.every((warning) => typeof warning === "string")
+  );
+}
+
 function isReadResult(value) {
   return (
     isRecord(value) &&
@@ -531,14 +553,7 @@ function isReadResult(value) {
     OPTIONAL_METADATA_STRINGS.every((field) =>
       isOptionalString(value.metadata[field]),
     ) &&
-    isRecord(value.source) &&
-    SOURCE_KINDS.has(value.source.kind) &&
-    typeof value.source.requested === "string" &&
-    OPTIONAL_SOURCE_STRINGS.every((field) =>
-      isOptionalString(value.source[field]),
-    ) &&
-    typeof value.source.charset === "string" &&
-    isNonNegativeSafeInteger(value.source.bytes) &&
+    isSourceInfo(value.source) &&
     isRecord(value.extraction) &&
     EXTRACTION_METHODS.has(value.extraction.method) &&
     isNonNegativeSafeInteger(value.extraction.durationMs) &&
@@ -550,8 +565,368 @@ function isReadResult(value) {
     value.quality.extractionRatio >= 0 &&
     value.quality.extractionRatio <= 1 &&
     typeof value.quality.probablyReadable === "boolean" &&
-    Array.isArray(value.warnings) &&
-    value.warnings.every((warning) => typeof warning === "string")
+    hasStringWarnings(value.warnings)
+  );
+}
+
+function isWorkbookReadResult(value) {
+  return (
+    isRecord(value) &&
+    value.schemaVersion === 1 &&
+    value.artifactKind === "workbook" &&
+    typeof value.content === "string" &&
+    typeof value.contentHtml === "string" &&
+    isRecord(value.metadata) &&
+    typeof value.metadata.title === "string" &&
+    isSourceInfo(value.source) &&
+    isRecord(value.extraction) &&
+    value.extraction.method === "ooxml-sparse" &&
+    isNonNegativeSafeInteger(value.extraction.durationMs) &&
+    isNonNegativeSafeInteger(value.extraction.durationMicros) &&
+    isWorkbookRevision(value.revision) &&
+    isWorkbookInfo(value.workbook) &&
+    hasStringWarnings(value.warnings)
+  );
+}
+
+function isWorkbookInfo(value) {
+  return (
+    isRecord(value) &&
+    value.format === "xlsx" &&
+    (value.dateSystem === "excel1900" || value.dateSystem === "excel1904") &&
+    Array.isArray(value.sheets) &&
+    value.sheets.every(isWorkbookSheet) &&
+    Array.isArray(value.definedNames) &&
+    value.definedNames.every(isDefinedName) &&
+    Array.isArray(value.selections) &&
+    value.selections.every(isWorkbookSelection) &&
+    isWorkbookFeatureInventory(value.features) &&
+    isWorkbookStatistics(value.statistics)
+  );
+}
+
+function isWorkbookSheet(value) {
+  return (
+    isRecord(value) &&
+    isNonNegativeSafeInteger(value.index) &&
+    typeof value.name === "string" &&
+    typeof value.part === "string" &&
+    isWorkbookPartRevision(value.revision) &&
+    ["visible", "hidden", "very-hidden"].includes(value.state) &&
+    isOptionalString(value.declaredDimension) &&
+    isOptionalString(value.semanticBounds) &&
+    typeof value.semanticBoundsComplete === "boolean" &&
+    typeof value.selected === "boolean" &&
+    Array.isArray(value.mergedRanges) &&
+    value.mergedRanges.every((range) => typeof range === "string") &&
+    Array.isArray(value.pictures) &&
+    value.pictures.every(isWorkbookPicture) &&
+    isNonNegativeSafeInteger(value.hiddenRows) &&
+    isNonNegativeSafeInteger(value.hiddenColumns) &&
+    isWorksheetPrintEvidence(value.print) &&
+    isWorksheetFeatureInventory(value.features)
+  );
+}
+
+function isWorksheetPrintEvidence(value) {
+  return (
+    isRecord(value) &&
+    isOptionalString(value.printArea) &&
+    isOptionalString(value.printTitles) &&
+    (value.pageSetup === undefined || isWorksheetPageSetup(value.pageSetup)) &&
+    (value.printOptions === undefined ||
+      (isRecord(value.printOptions) &&
+        (value.printOptions.gridLines === undefined ||
+          typeof value.printOptions.gridLines === "boolean") &&
+        (value.printOptions.headings === undefined ||
+          typeof value.printOptions.headings === "boolean"))) &&
+    Array.isArray(value.rowBreaks) &&
+    value.rowBreaks.every(isNonNegativeSafeInteger) &&
+    Array.isArray(value.columnBreaks) &&
+    value.columnBreaks.every(isNonNegativeSafeInteger) &&
+    typeof value.headerFooter === "boolean"
+  );
+}
+
+function isWorksheetPageSetup(value) {
+  return (
+    isRecord(value) &&
+    isOptionalString(value.orientation) &&
+    ["paperSize", "fitToWidth", "fitToHeight", "scale"].every(
+      (field) =>
+        value[field] === undefined || isNonNegativeSafeInteger(value[field]),
+    ) &&
+    (value.fitToPage === undefined || typeof value.fitToPage === "boolean")
+  );
+}
+
+function isDefinedName(value) {
+  return (
+    isRecord(value) &&
+    typeof value.name === "string" &&
+    (value.localSheetIndex === undefined ||
+      isNonNegativeSafeInteger(value.localSheetIndex)) &&
+    typeof value.reference === "string" &&
+    typeof value.validReference === "boolean"
+  );
+}
+
+function isWorkbookSelection(value) {
+  return (
+    isRecord(value) &&
+    typeof value.requested === "string" &&
+    typeof value.sheet === "string" &&
+    typeof value.range === "string" &&
+    isSelectionBounds(value.bounds) &&
+    isOptionalString(value.usedBounds) &&
+    Array.isArray(value.mergedRanges) &&
+    value.mergedRanges.every((range) => typeof range === "string") &&
+    Array.isArray(value.images) &&
+    value.images.every(isWorkbookPicture) &&
+    typeof value.imagesTruncated === "boolean" &&
+    (value.overflow === undefined || isWorkbookSelectionOverflow(value.overflow)) &&
+    Array.isArray(value.cells) &&
+    value.cells.every(isWorkbookCell) &&
+    typeof value.truncated === "boolean"
+  );
+}
+
+function isWorkbookPicture(value) {
+  return (
+    isRecord(value) &&
+    typeof value.sheet === "string" &&
+    typeof value.fromCell === "string" &&
+    isOptionalString(value.toCell) &&
+    isNonNegativeSafeInteger(value.fromRowIndex) &&
+    isNonNegativeSafeInteger(value.fromColumnIndex) &&
+    (value.toRowIndex === undefined ||
+      isNonNegativeSafeInteger(value.toRowIndex)) &&
+    (value.toColumnIndex === undefined ||
+      isNonNegativeSafeInteger(value.toColumnIndex)) &&
+    typeof value.mediaPart === "string" &&
+    typeof value.contentType === "string" &&
+    isNonNegativeSafeInteger(value.byteSize) &&
+    typeof value.sha256 === "string" &&
+    /^[0-9a-f]{64}$/.test(value.sha256) &&
+    (value.dataUri === undefined ||
+      (typeof value.dataUri === "string" &&
+        value.dataUri.startsWith(`data:${value.contentType};base64,`))) &&
+    typeof value.payloadTruncated === "boolean"
+  );
+}
+
+function isWorkbookSelectionOverflow(value) {
+  return (
+    isRecord(value) &&
+    ["left", "right"].every(
+      (field) =>
+        value[field] === undefined || isWorkbookColumnOverflow(value[field]),
+    ) &&
+    ["above", "below"].every(
+      (field) => value[field] === undefined || isWorkbookRowOverflow(value[field]),
+    )
+  );
+}
+
+function isWorkbookColumnOverflow(value) {
+  return (
+    isRecord(value) &&
+    Number.isSafeInteger(value.minColumn) &&
+    value.minColumn > 0 &&
+    Number.isSafeInteger(value.maxColumn) &&
+    value.maxColumn >= value.minColumn &&
+    isNonNegativeSafeInteger(value.cellCount)
+  );
+}
+
+function isWorkbookRowOverflow(value) {
+  return (
+    isRecord(value) &&
+    Number.isSafeInteger(value.minRow) &&
+    value.minRow > 0 &&
+    Number.isSafeInteger(value.maxRow) &&
+    value.maxRow >= value.minRow &&
+    isNonNegativeSafeInteger(value.cellCount)
+  );
+}
+
+function isSelectionBounds(value) {
+  return (
+    isRecord(value) &&
+    Number.isSafeInteger(value.startRow) &&
+    value.startRow > 0 &&
+    Number.isSafeInteger(value.startColumn) &&
+    value.startColumn > 0 &&
+    Number.isSafeInteger(value.endRow) &&
+    value.endRow >= value.startRow &&
+    Number.isSafeInteger(value.endColumn) &&
+    value.endColumn >= value.startColumn
+  );
+}
+
+function isWorkbookCell(value) {
+  return (
+    isRecord(value) &&
+    typeof value.reference === "string" &&
+    Number.isSafeInteger(value.row) &&
+    value.row > 0 &&
+    Number.isSafeInteger(value.column) &&
+    value.column > 0 &&
+    ["string", "number", "boolean", "error", "date", "blank"].includes(
+      value.valueType,
+    ) &&
+    typeof value.value === "string" &&
+    typeof value.display === "string" &&
+    isOptionalString(value.formula) &&
+    (value.formulaKind === undefined ||
+      ["normal", "shared", "array", "data-table", "other"].includes(
+        value.formulaKind,
+      )) &&
+    isOptionalString(value.formulaReference) &&
+    (value.sharedFormulaIndex === undefined ||
+      isNonNegativeSafeInteger(value.sharedFormulaIndex)) &&
+    typeof value.richText === "boolean" &&
+    (value.fontStrike === undefined || typeof value.fontStrike === "boolean") &&
+    (value.fontColor === undefined || isWorkbookFontColor(value.fontColor)) &&
+    (value.richTextRuns === undefined ||
+      (Array.isArray(value.richTextRuns) &&
+        value.richTextRuns.every(isWorkbookRichTextRun))) &&
+    (value.merge === undefined || isWorkbookMergeMembership(value.merge)) &&
+    (value.styleIndex === undefined ||
+      isNonNegativeSafeInteger(value.styleIndex)) &&
+    isOptionalString(value.numberFormat)
+  );
+}
+
+function isWorkbookMergeMembership(value) {
+  return (
+    isRecord(value) &&
+    typeof value.range === "string" &&
+    typeof value.anchor === "string" &&
+    (value.role === "anchor" || value.role === "covered")
+  );
+}
+
+function isWorkbookFontColor(value) {
+  return (
+    isRecord(value) &&
+    isOptionalString(value.rgb) &&
+    (value.theme === undefined || isNonNegativeSafeInteger(value.theme)) &&
+    (value.indexed === undefined || isNonNegativeSafeInteger(value.indexed)) &&
+    (value.auto === undefined || typeof value.auto === "boolean") &&
+    (value.tint === undefined ||
+      (typeof value.tint === "number" && Number.isFinite(value.tint))) &&
+    isOptionalString(value.resolvedRgb)
+  );
+}
+
+function isWorkbookRichTextRun(value) {
+  return (
+    isRecord(value) &&
+    typeof value.text === "string" &&
+    (value.strike === undefined || typeof value.strike === "boolean") &&
+    (value.fontColor === undefined || isWorkbookFontColor(value.fontColor))
+  );
+}
+
+function isWorkbookRevision(value) {
+  return (
+    isRecord(value) &&
+    /^fnv1a64-[0-9a-f]{16}$/.test(value.id) &&
+    isNonNegativeSafeInteger(value.compressedBytes) &&
+    isNonNegativeSafeInteger(value.expandedBytes) &&
+    Array.isArray(value.parts) &&
+    value.parts.every(isWorkbookPartRevision)
+  );
+}
+
+function isWorkbookPartRevision(value) {
+  return (
+    isRecord(value) &&
+    typeof value.name === "string" &&
+    /^[0-9a-f]{8}$/.test(value.crc32) &&
+    isNonNegativeSafeInteger(value.compressedBytes) &&
+    isNonNegativeSafeInteger(value.expandedBytes)
+  );
+}
+
+function isWorkbookFeatureInventory(value) {
+  return (
+    isRecord(value) &&
+    typeof value.inventoryComplete === "boolean" &&
+    [
+      "cellFormats",
+      "customNumberFormats",
+      "richStringItems",
+      "themeParts",
+      "drawingParts",
+      "chartParts",
+      "imageParts",
+      "tableParts",
+      "commentParts",
+      "controlPropertyParts",
+      "macroProjectParts",
+    ].every((field) => isNonNegativeSafeInteger(value[field]))
+  );
+}
+
+function isWorksheetFeatureInventory(value) {
+  return (
+    isRecord(value) &&
+    typeof value.scanned === "boolean" &&
+    typeof value.cellDataComplete === "boolean" &&
+    typeof value.tailFeaturesComplete === "boolean" &&
+    typeof value.complete === "boolean" &&
+    typeof value.featureReferencesTruncated === "boolean" &&
+    [
+      "formulaCells",
+      "tableParts",
+      "drawingParts",
+      "commentDrawingParts",
+      "conditionalFormatRules",
+      "dataValidationRules",
+      "outlinedRows",
+      "outlinedColumns",
+      "maxRowOutlineLevel",
+      "maxColumnOutlineLevel",
+      "sparklines",
+      "controls",
+    ].every((field) => isNonNegativeSafeInteger(value[field])) &&
+    Array.isArray(value.hyperlinks) &&
+    value.hyperlinks.every(isWorkbookHyperlink) &&
+    isOptionalString(value.autoFilter) &&
+    Array.isArray(value.conditionalFormatRanges) &&
+    value.conditionalFormatRanges.every((range) => typeof range === "string") &&
+    Array.isArray(value.dataValidationRanges) &&
+    value.dataValidationRanges.every((range) => typeof range === "string") &&
+    typeof value.pageSetup === "boolean" &&
+    typeof value.headerFooter === "boolean"
+  );
+}
+
+function isWorkbookHyperlink(value) {
+  return (
+    isRecord(value) &&
+    typeof value.reference === "string" &&
+    isOptionalString(value.target) &&
+    isOptionalString(value.location) &&
+    isOptionalString(value.display) &&
+    typeof value.external === "boolean"
+  );
+}
+
+function isWorkbookStatistics(value) {
+  return (
+    isRecord(value) &&
+    [
+      "archiveEntries",
+      "expandedBytesRead",
+      "scannedSheets",
+      "cellElements",
+      "nonEmptyCells",
+      "styleOnlyCells",
+      "returnedCells",
+    ].every((field) => isNonNegativeSafeInteger(value[field]))
   );
 }
 
